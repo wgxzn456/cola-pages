@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>国际象棋小课堂</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;background:#1f2330;color:#e7eaf2;min-height:100vh}
+.wrap{display:flex;min-height:100vh}
+.side{width:238px;flex:0 0 238px;background:#171a23;border-right:1px solid #262b39;padding:18px 12px 24px;overflow-y:auto}
+.brand{font-size:17px;font-weight:700;letter-spacing:.5px}
+.sub{font-size:12px;color:#77819a;margin:3px 0 16px}
+.lessonItem{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;font-size:13px;line-height:1.4;color:#9aa5bb;cursor:pointer;border:1px solid transparent;margin-bottom:2px}
+.lessonItem:hover{background:#1e2331;color:#d3dae9}
+.lessonItem.active{background:#25304a;color:#fff;border-color:#3a4c78}
+.lessonItem .dot{width:7px;height:7px;border-radius:50%;background:#3c4458;flex:0 0 7px}
+.lessonItem.done .dot{background:#4fce7c}
+.main{flex:1;display:flex;gap:24px;padding:22px 24px;align-items:flex-start;flex-wrap:wrap}
+.boardcol{flex:0 0 auto}
+.board{--sz:min(72vh,600px);width:var(--sz);height:var(--sz);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:5px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.5);user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sq.light{background:#efdfc1}
+.sq.dark{background:#ab7d5c}
+.sq .hl{position:absolute;inset:0;pointer-events:none}
+.sq .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(24,24,24,.34);pointer-events:none}
+.sq .ring{position:absolute;inset:5%;border-radius:50%;border:calc(var(--sz)/90) solid rgba(24,24,24,.34);pointer-events:none}
+.sq .target{position:absolute;inset:12%;border-radius:8px;border:3px dashed rgba(46,190,110,.95);pointer-events:none}
+.piece{position:relative;z-index:2;font-family:"Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",sans-serif;font-size:calc(var(--sz)/8*.8);line-height:1;pointer-events:none}
+.piece.w{color:#fdfdfd;-webkit-text-stroke:1.5px #2a2a2a;text-shadow:0 2px 3px rgba(0,0,0,.45)}
+.piece.b{color:#1b1e26;-webkit-text-stroke:1.2px #e6e6e6;text-shadow:0 2px 3px rgba(0,0,0,.35)}
+.coordF{position:absolute;right:4px;bottom:1px;font-size:calc(var(--sz)/8*.2);font-weight:700;pointer-events:none;opacity:.62;z-index:3}
+.coordR{position:absolute;left:4px;top:1px;font-size:calc(var(--sz)/8*.2);font-weight:700;pointer-events:none;opacity:.62;z-index:3}
+.sq.light .coordF,.sq.light .coordR{color:#8a6a4c}
+.sq.dark .coordF,.sq.dark .coordR{color:#f4e6cd}
+.toolbar{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{background:#2c3344;color:#dde3ef;border:1px solid #3a435a;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#343d52}
+.btn.primary{background:#3b6fe0;border-color:#3b6fe0;color:#fff}
+.btn.primary:hover{background:#4a7dee}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pulse{animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(80,140,255,.7)}50%{box-shadow:0 0 0 8px rgba(80,140,255,0)}}
+.panel{flex:1;min-width:290px;max-width:470px;background:#242936;border:1px solid #2f3646;border-radius:12px;padding:20px 22px}
+.lessonTitle{font-size:20px;font-weight:700;margin-bottom:12px;line-height:1.4}
+.intro{font-size:14px;line-height:1.9;color:#c8d0e1}
+.intro p{margin:0 0 10px}
+.intro b{color:#ffe08a;font-weight:600}
+.task{margin-top:14px;padding:10px 14px;border-radius:8px;background:#2d3a55;border-left:3px solid #5b8cf0;font-size:14px;line-height:1.7}
+.task b{color:#9dc0ff}
+.feedback{margin-top:12px;font-size:14px;line-height:1.7;min-height:24px}
+.feedback.good{color:#6fe08f}
+.feedback.warn{color:#f2b46b}
+.feedback.hint{color:#8fc3ff}
+.feedback.big{color:#6fe08f;font-weight:700;font-size:16px}
+.extra{margin-top:14px}
+.playBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#aab4c9}
+.playBar select{background:#2c3344;color:#e3e9f5;border:1px solid #3a435a;border-radius:7px;padding:6px 8px;font-family:inherit;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(8,10,16,.65);display:flex;align-items:center;justify-content:center;z-index:99}
+.modal.hidden{display:none}
+.modalBox{background:#252b39;border:1px solid #3a4359;border-radius:12px;padding:20px 22px;text-align:center}
+.modalTitle{font-size:14px;color:#c9d2e4;margin-bottom:12px}
+.promoRow{display:flex;gap:10px}
+.promoBtn{font-size:30px;background:#2e3648;border:1px solid #414b64;border-radius:10px;width:64px;height:64px;cursor:pointer;color:#fff;line-height:1}
+.promoBtn:hover{background:#3b455e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="brand">&#9822; 国际象棋小课堂</div>
+    <div class="sub">从零开始，一关一关来</div>
+    <div id="lessonList"></div>
+  </aside>
+  <main class="main">
+    <div class="boardcol">
+      <div id="board" class="board"></div>
+      <div class="toolbar">
+        <button id="btnHint" class="btn">提示</button>
+        <button id="btnReset" class="btn">重来</button>
+        <button id="btnPrev" class="btn">上一课</button>
+        <button id="btnNext" class="btn primary">下一课</button>
+      </div>
+    </div>
+    <section class="panel">
+      <div id="lessonTitle" class="lessonTitle"></div>
+      <div id="intro" class="intro"></div>
+      <div id="task" class="task"></div>
+      <div id="feedback" class="feedback"></div>
+      <div id="extra" class="extra"></div>
+    </section>
+  </main>
+</div>
+<div id="promo" class="modal hidden">
+  <div class="modalBox">
+    <div class="modalTitle">兵走到最后一排了，要变成哪个棋子？</div>
+    <div class="promoRow">
+      <button class="promoBtn" data-p="Q">&#9819;</button>
+      <button class="promoBtn" data-p="R">&#9820;</button>
+      <button class="promoBtn" data-p="B">&#9821;</button>
+      <button class="promoBtn" data-p="N">&#9822;</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= 棋盘引擎 ================= */
+const FILES = 'abcdefgh';
+const GLYPH = { K: '\u265A', Q: '\u265B', R: '\u265C', B: '\u265D', N: '\u265E', P: '\u265F' };
+const CN = { K: '王', Q: '后', R: '车', B: '象', N: '马', P: '兵' };
+
+function sqToIdx(s) { return (8 - parseInt(s.slice(1), 10)) * 8 + FILES.indexOf(s[0]); }
+function idxToSq(i) { return FILES[i % 8] + (8 - Math.floor(i / 8)); }
+function fOf(i) { return i % 8; }
+function rOf(i) { return 8 - Math.floor(i / 8); }      /* 行 1..8 */
+function at(f, r) { return (8 - r) * 8 + f; }          /* f 0..7, r 1..8 */
+function onB(f, r) { return f >= 0 && f < 8 && r >= 1 && r <= 8; }
+function colorOf(p) { return p === p.toUpperCase() ? 'w' : 'b'; }
+
+function stateFromPieces(pieces, turn, opts) {
+  opts = opts || {};
+  const st = { board: new Array(64).fill(null), turn: turn || 'w', castle: { K: false, Q: false, k: false, q: false }, ep: -1 };
+  if (pieces) for (const k in pieces) st.board[sqToIdx(k)] = pieces[k];
+  if (opts.castle) for (const k in opts.castle) st.castle[k] = opts.castle[k];
+  if (opts.ep) st.ep = sqToIdx(opts.ep);
+  return st;
+}
+
+function cloneState(s) {
+  return { board: s.board.slice(), turn: s.turn, castle: { K: s.castle.K, Q: s.castle.Q, k: s.castle.k, q: s.castle.q }, ep: s.ep };
+}
+
+const START = stateFromPieces({
+  a8: 'r', b8: 'n', c8: 'b', d8: 'q', e8: 'k', f8: 'b', g8: 'n', h8: 'r',
+  a7: 'p', b7: 'p', c7: 'p', d7: 'p', e7: 'p', f7: 'p', g7: 'p', h7: 'p',
+  a2: 'P', b2: 'P', c2: 'P', d2: 'P', e2: 'P', f2: 'P', g2: 'P', h2: 'P',
+  a1: 'R', b1: 'N', c1: 'B', d1: 'Q', e1: 'K', f1: 'B', g1: 'N', h1: 'R'
+}, 'w', { castle: { K: true, Q: true, k: true, q: true } });
+
+const KN = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+const DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const ALLD = DIAG.concat(ORTH);
+
+function pushPawnMove(moves, from, to, p, cap, rank, lastR) {
+  if (rank === lastR) {
+    for (const pr of ['Q', 'R', 'B', 'N']) moves.push({ from: from, to: to, piece: p, cap: cap || null, promo: pr });
+  } else {
+    moves.push({ from: from, to: to, piece: p, cap: cap || null });
+  }
+}
+
+/* 生成伪合法着法（不检查己方王是否被将） */
+function genMoves(st, color) {
+  const b = st.board, moves = [];
+  for (let i = 0; i < 64; i++) {
+    const p = b[i];
+    if (!p || colorOf(p) !== color) continue;
+    const t = p.toUpperCase(), f = fOf(i), r = rOf(i);
+
+    if (t === 'P') {
+      const dir = color === 'w' ? 1 : -1;
+      const startR = color === 'w' ? 2 : 7;
+      const lastR = color === 'w' ? 8 : 1;
+      const r1 = r + dir;
+      if (onB(f, r1) && !b[at(f, r1)]) {
+        pushPawnMove(moves, i, at(f, r1), p, null, r1, lastR);
+        if (r === startR) {
+          const r2 = r + 2 * dir;
+          if (onB(f, r2) && !b[at(f, r2)]) moves.push({ from: i, to: at(f, r2), piece: p, cap: null, dbl: true });
+        }
+      }
+      for (const df of [-1, 1]) {
+        const nf = f + df, nr = r + dir;
+        if (!onB(nf, nr)) continue;
+        const to = at(nf, nr), q = b[to];
+        if (q) {
+          if (colorOf(q) !== color) pushPawnMove(moves, i, to, p, q, nr, lastR);
+        } else if (to === st.ep) {
+          moves.push({ from: i, to: to, piece: p, cap: color === 'w' ? 'p' : 'P', ep: true });
+        }
+      }
+    } else if (t === 'N') {
+      for (const d of KN) {
+        const nf = f + d[0], nr = r + d[1];
+        if (!onB(nf, nr)) continue;
+        const to = at(nf, nr), q = b[to];
+        if (!q || colorOf(q) !== color) moves.push({ from: i, to: to, piece: p, cap: q || null });
+      }
+    } else if (t === 'B' || t === 'R' || t === 'Q') {
+      const dirs = t === 'B' ? DIAG : (t === 'R' ? ORTH : ALLD);
+      for (const d of dirs) {
+        let nf = f + d[0], nr = r + d[1];
+        while (onB(nf, nr)) {
+          const to = at(nf, nr), q = b[to];
+          if (!q) moves.push({ from: i, to: to, piece: p, cap: null });
+          else {
+            if (colorOf(q) !== color) moves.push({ from: i, to: to, piece: p, cap: q });
+            break;
+          }
+          nf += d[0]; nr += d[1];
+        }
+      }
+    } else if (t === 'K') {
+      for (const d of ALLD) {
+        const nf = f + d[0], nr = r + d[1];
+        if (!onB(nf, nr)) continue;
+        const to = at(nf, nr), q = b[to];
+        if (!q || colorOf(q) !== color) moves.push({ from: i, to: to, piece: p, cap: q || null });
+      }
+      const opp = color === 'w' ? 'b' : 'w';
+      const home = color === 'w' ? 1 : 8;
+      const rookP = color === 'w' ? 'R' : 'r';
+      const canK = color === 'w' ? st.castle.K : st.castle.k;
+      const canQ = color === 'w' ? st.castle.Q : st.castle.q;
+      if (i === at(4, home) && !isAttacked(b, at(4, home), opp)) {
+        if (canK && b[at(7, home)] === rookP && !b[at(5, home)] && !b[at(6, home)] &&
+            !isAttacked(b, at(5, home), opp) && !isAttacked(b, at(6, home), opp))
+          moves.push({ from: i, to: at(6, home), piece: p, cap: null, castle: 'K' });
+        if (canQ && b[at(0, home)] === rookP && !b[at(1, home)] && !b[at(2, home)] && !b[at(3, home)] &&
+            !isAttacked(b, at(3, home), opp) && !isAttacked(b, at(2, home), opp) && !isAttacked(b, at(1, home), opp))
+          moves.push({ from: i, to: at(2, home), piece: p, cap: null, castle: 'Q' });
+      }
+    }
+  }
+  return moves;
+}
+
+function isAttacked(b, sq, by) {
+  const f = fOf(sq), r = rOf(sq);
+  const pawn = by === 'w' ? 'P' : 'p';
+  const pd = by === 'w' ? -1 : 1;   /* 攻击方兵所在的行相对被攻击格 */
+  for (const df of [-1, 1]) {
+    const af = f + df, ar = r + pd;
+    if (onB(af, ar) && b[at(af, ar)] === pawn) return true;
+  }
+  const kn = by === 'w' ? 'N' : 'n';
+  for (const d of KN) {
+    const nf = f + d[0], nr = r + d[1];
+    if (onB(nf, nr) && b[at(nf, nr)] === kn) return true;
+  }
+  const kg = by === 'w' ? 'K' : 'k';
+  for (const d of ALLD) {
+    const nf = f + d[0], nr = r + d[1];
+    if (onB(nf, nr) && b[at(nf, nr)] === kg) return true;
+  }
+  for (const d of DIAG) {
+    let nf = f + d[0], nr = r + d[1];
+    while (onB(nf, nr)) {
+      const q = b[at(nf, nr)];
+      if (q) { if (colorOf(q) === by) { const u = q.toUpperCase(); if (u === 'B' || u === 'Q') return true; } break; }
+      nf += d[0]; nr += d[1];
+    }
+  }
+  for (const d of ORTH) {
+    let nf = f + d[0], nr = r + d[1];
+    while (onB(nf, nr)) {
+      const q = b[at(nf, nr)];
+      if (q) { if (colorOf(q) === by) { const u = q.toUpperCase(); if (u === 'R' || u === 'Q') return true; } break; }
+      nf += d[0]; nr += d[1];
+    }
+  }
+  return false;
+}
+
+function findKing(b, color) {
+  const k = color === 'w' ? 'K' : 'k';
+  for (let i = 0; i < 64; i++) if (b[i] === k) return i;
+  return -1;
+}
+function inCheck(st, color) {
+  const k = findKing(st.board, color);
+  if (k < 0) return false;
+  return isAttacked(st.board, k, color === 'w' ? 'b' : 'w');
+}
+
+function applyMove(st, mv) {
+  const b = st.board.slice();
+  const w = st.turn === 'w';
+  const p = b[mv.from];
+  b[mv.from] = null;
+  if (mv.ep) b[mv.to + (w ? 8 : -8)] = null;
+  b[mv.to] = mv.promo ? (w ? mv.promo : mv.promo.toLowerCase()) : p;
+  if (mv.castle === 'K') { if (w) { b[at(7, 1)] = null; b[at(5, 1)] = 'R'; } else { b[at(7, 8)] = null; b[at(5, 8)] = 'r'; } }
+  if (mv.castle === 'Q') { if (w) { b[at(0, 1)] = null; b[at(3, 1)] = 'R'; } else { b[at(0, 8)] = null; b[at(3, 8)] = 'r'; } }
+  const n = { board: b, turn: w ? 'b' : 'w', castle: { K: st.castle.K, Q: st.castle.Q, k: st.castle.k, q: st.castle.q }, ep: -1 };
+  if (p === 'K') { n.castle.K = false; n.castle.Q = false; }
+  if (p === 'k') { n.castle.k = false; n.castle.q = false; }
+  if (mv.from === at(7, 1) || mv.to === at(7, 1)) n.castle.K = false;
+  if (mv.from === at(0, 1) || mv.to === at(0, 1)) n.castle.Q = false;
+  if (mv.from === at(7, 8) || mv.to === at(7, 8)) n.castle.k = false;
+  if (mv.from === at(0, 8) || mv.to === at(0, 8)) n.castle.q = false;
+  if (p && p.toUpperCase() === 'P' && Math.abs(mv.to - mv.from) === 16) n.ep = (mv.from + mv.to) / 2;
+  return n;
+}
+
+function legalMoves(st, color) {
+  color = color || st.turn;
+  const out = [];
+  for (const mv of genMoves(st, color)) {
+    const n = applyMove(st, mv);
+    if (!inCheck(n, color)) out.push(mv);
+  }
+  return out;
+}
+function isCheckmate(st) { const c = st.turn; return inCheck(st, c) && legalMoves(st, c).length === 0; }
+function isStalemate(st) { const c = st.turn; return !inCheck(st, c) && legalMoves(st, c).length === 0; }
+
+/* ================= 电脑走子 ================= */
+const VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+function material(st) {
+  let s = 0;
+  for (let i = 0; i < 64; i++) {
+    const p = st.board[i];
+    if (!p) continue;
+    const white = colorOf(p) === 'w';
+    const t = p.toUpperCase();
+    let v = VAL[t];
+    if (t === 'P') { const adv = white ? rOf(i) - 2 : 7 - rOf(i); v += adv * 4; }
+    else if (t === 'N' || t === 'B') { const c = (3.5 - Math.abs(fOf(i) - 3.5)) + (3.5 - Math.abs(rOf(i) - 4.5)); v += c * 2; }
+    s += white ? v : -v;
+  }
+  return s;
+}
+
+function negamax(st, depth, alpha, beta) {
+  const moves = legalMoves(st, st.turn);
+  if (!moves.length) return inCheck(st, st.turn) ? -100000 - depth : 0;
+  if (depth === 0) return material(st) * (st.turn === 'w' ? 1 : -1);
+  moves.sort(function (a, b) {
+    const av = a.cap ? VAL[a.cap.toUpperCase()] : 0;
+    const bv = b.cap ? VAL[b.cap.toUpperCase()] : 0;
+    return bv - av;
+  });
+  let best = -Infinity;
+  for (const mv of moves) {
+    const n = applyMove(st, mv);
+    const sc = -negamax(n, depth - 1, -beta, -alpha);
+    if (sc > best) best = sc;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+function chooseAIMove(st, depth) {
+  const moves = legalMoves(st, st.turn);
+  if (!moves.length) return null;
+  let best = -Infinity;
+  const list = [];
+  for (const mv of moves) {
+    const n = applyMove(st, mv);
+    const sc = -negamax(n, depth - 1, -Infinity, Infinity);
+    if (sc > best + 0.0001) { best = sc; list.length = 0; list.push(mv); }
+    else if (Math.abs(sc - best) <= 0.0001) list.push(mv);
+  }
+  return list[Math.floor(Math.random() * list.length)];
+}
+/* ================= 课程 ================= */
+const LESSONS = [
+{
+  id: 'board', type: 'quiz', title: '第 1 课 · 认识棋盘和格子',
+  intro: `<p>棋盘是 8×8 的 64 个格子，深色浅色交替。竖着的 8 条线叫“列”，用字母 a 到 h 表示，从白方左手边往右数；横着的 8 条线叫“行”，用数字 1 到 8 表示，白方那一边是第 1 行。</p>
+  <p>每个格子都有自己的名字：看它在哪一列、哪一行，交叉起来就是它。比如 e 列第 4 行就是 <b>e4</b>，棋谱里说“走到 e4”就是指这个格子。</p>
+  <p>开局摆棋：白方占第 1、2 行，黑方占第 7、8 行。记住两条：<b>白方先走</b>；<b>白后在白格，黑后在黑格</b>。</p>`,
+  task: '按下面提示的格子名，在棋盘上点中 5 个格子。点对了会变绿。',
+  targets: ['e4', 'd5', 'a1', 'h8', 'f3', 'c6', 'b2', 'g7', 'c4', 'h5'],
+  hint: '先找字母（列）再看数字（行），交叉的地方就是它。棋盘上的每个格子都标了字母和数字。'
+},
+{
+  id: 'pawn', type: 'lesson', title: '第 2 课 · 兵怎么走',
+  setup: { e2: 'P' }, turn: 'w',
+  goal: { type: 'path', path: ['e4', 'e5'] },
+  intro: `<p>兵是棋盘上最多的棋子，也是最弱的。它只有一条规矩：<b>只朝前走</b>。白兵往上（朝第 8 行），黑兵往下。</p>
+  <p>每次走一格。唯一的例外：兵还站在出发的位置（白兵第 2 行、黑兵第 7 行）时，第一步可以<b>一次走两格</b>。</p>
+  <p>兵不能后退，也不能横着走，更不能斜着走（斜着走那是吃子，下一课说）。所以它走过的地方，就再也回不去了。</p>`,
+  task: '把 e2 的兵走到 e5。分两步走：e2 → e4 → e5。',
+  hint: '先点一下 e2 的兵，圆圈就是它能去的地方。先走到 e4，再走到 e5。'
+},
+{
+  id: 'pawncap', type: 'lesson', title: '第 3 课 · 兵怎么吃子',
+  setup: { e4: 'P', d5: 'p', e6: 'p' }, turn: 'w',
+  goal: { type: 'captures', targets: ['d5', 'e6'] },
+  intro: `<p>吃子和走法是两回事。兵<b>吃子走斜线</b>：往左前方一格，或者右前方一格，把对方的子拿掉，自己站到它的格子上。</p>
+  <p>正前方的子它吃不到，也跨不过去，只能干瞪眼。</p>
+  <p>这一关有两个黑兵站在你斜前方，把它们都吃掉。</p>`,
+  task: '用 e4 的兵，把 d5 和 e6 两个黑兵都吃掉。',
+  hint: 'e4 的兵斜着一格能吃 d5。吃完它站在 d5，再往右前方斜一格，正好能吃 e6。'
+},
+{
+  id: 'knight', type: 'lesson', title: '第 4 课 · 马怎么走',
+  setup: { b1: 'N' }, turn: 'w',
+  goal: { type: 'path', path: ['c3', 'd5'] },
+  intro: `<p>马走路是个“日”字：先直着走一格，再斜着走一格。也可以说，走 2 格、拐 1 格。</p>
+  <p>它是全盘唯一<b>能跳过别的棋子</b>的棋子，人再多也拦不住它。</p>
+  <p>马每走一步，落脚的格子颜色一定变（黑格变白格，白格变黑格）。</p>`,
+  task: '把 b1 的马跳到 d5，经过 c3。',
+  hint: '从 b1 出发能到 c3、d2、a3。先跳到 c3，再从 c3 跳到 d5。'
+},
+{
+  id: 'bishop', type: 'lesson', title: '第 5 课 · 象怎么走',
+  setup: { c1: 'B' }, turn: 'w',
+  goal: { type: 'path', path: ['e3', 'a7'] },
+  intro: `<p>象只走<b>斜线</b>，想走多远走多远，不能拐弯，也不能跨过挡路的棋子。</p>
+  <p>因为它一辈子只走斜线，所以象永远待在同一种颜色的格子上：原来是白格象，就永远是白格象。所以每方有两只象，一只管白格，一只管黑格。</p>`,
+  task: '把 c1 的象走到 a7，经过 e3。',
+  hint: '从 c1 沿斜线往右上走：d2、e3。到了 e3，再沿斜线往左上走：d4、c5、b6、a7。'
+},
+{
+  id: 'rook', type: 'lesson', title: '第 6 课 · 车怎么走',
+  setup: { a1: 'R' }, turn: 'w',
+  goal: { type: 'path', path: ['a8', 'h8'] },
+  intro: `<p>车走<b>横线和竖线</b>，一条道走到头都行，不能拐弯，也不能跨子。</p>
+  <p>空棋盘上车的威力特别大，所以要尽量让它站在没有子挡着的线上。</p>`,
+  task: '把 a1 的车走到 h8，经过 a8。',
+  hint: 'a1 顺着 a 线往上走，一路畅通到 a8。到了 a8，再横着往右走到 h8。'
+},
+{
+  id: 'queen', type: 'lesson', title: '第 7 课 · 后怎么走',
+  setup: { d1: 'Q' }, turn: 'w',
+  goal: { type: 'path', path: ['d4', 'h8'] },
+  intro: `<p>后 = 车 + 象：横着、竖着、斜着都能走，距离不限，但不能跨子。</p>
+  <p>它是棋盘上最强的棋子，也是对方最想抓的棋子。</p>`,
+  task: '把 d1 的后走到 h8，经过 d4。',
+  hint: 'd1 竖着往上三格到 d4。然后从 d4 斜着往右上方走：e5、f6、g7、h8。'
+},
+{
+  id: 'king', type: 'lesson', title: '第 8 课 · 王怎么走',
+  setup: { e1: 'K' }, turn: 'w',
+  goal: { type: 'path', path: ['e2', 'd3'] },
+  intro: `<p>王每次只能走<b>一格</b>，上下左右、斜着都行。</p>
+  <p>王不能走到对方能打到的地方，所以它走得慢，也走不出去。</p>
+  <p>王是整局棋的核心：王被将杀死，棋就输了。所以开局第一件事就是想办法把它安顿到安全的地方。</p>`,
+  task: '把 e1 的王走到 d3，经过 e2。',
+  hint: 'e1 正上方一格是 e2；e2 往左上斜一格是 d3。'
+},
+{
+  id: 'capture', type: 'lesson', title: '第 9 课 · 吃子是怎么回事',
+  setup: { f3: 'N', a1: 'R', d4: 'p', f5: 'p', a7: 'p' }, turn: 'w',
+  goal: { type: 'captures', targets: ['d4', 'f5', 'a7'] },
+  intro: `<p>吃子很简单：<b>走到对方棋子所在的格子上，把它拿掉</b>，你就站在它的位置上。</p>
+  <p>吃子时的走法，跟这个棋子平时怎么走完全一样：马吃子也是跳日字，车吃子也是横竖，象吃子也是斜线。</p>
+  <p>不能吃自己的子，也不能越过挡路的子去吃它后面的。</p>`,
+  task: '把三个黑兵全吃掉：d4、f5 用马吃，a7 用车吃。',
+  hint: '马在 f3，先跳到 d4，再跳到 f5（两次都是 2 格加 1 格的日字）。车在 a1，沿 a 线直冲，一直吃到 a7。'
+},
+{
+  id: 'promo', type: 'lesson', title: '第 10 课 · 兵的升变',
+  setup: { e1: 'K', b7: 'P', h8: 'k' }, turn: 'w',
+  goal: { type: 'promote' },
+  intro: `<p>兵最特别的一条规则：当它走到对方底线（白兵走到第 8 行）时，<b>必须马上变身</b>，变成后、车、象、马里的任意一个。</p>
+  <p>绝大多数情况下都选<b>后</b>，因为最强。</p>
+  <p>兵虽然弱，但它能升变，所以残局里一个兵就可能值一整盘棋。</p>`,
+  task: '把 b7 的兵走到 b8，升变成后。',
+  hint: '点 b7 的兵，再点 b8。会弹出一个四选一，选“后”（第一个图标）。'
+},
+{
+  id: 'castle', type: 'lesson', title: '第 11 课 · 王车易位',
+  setup: { e1: 'K', h1: 'R', e8: 'k' }, turn: 'w',
+  opts: { castle: { K: true } },
+  goal: { type: 'move', from: 'e1', to: 'g1' },
+  intro: `<p>王车易位是一步“两子同时动”的特别走法：王往旁边挪两格，车跳过王，落到王的另一侧。</p>
+  <p><b>短易位</b>（王往右）：王 e1 → g1，车 h1 → f1。<br><b>长易位</b>（王往左）：王 e1 → c1，车 a1 → d1。</p>
+  <p>前提：王和那个车都没动过；中间的格子是空的；王不在被将军，路上经过的和落脚的格子也不能被对方打到。</p>`,
+  task: '完成短易位：点 e1 的王，走到 g1，车会自动跟过来。',
+  hint: '点 e1 的王，g1 会出现绿框，那就是易位的落点，点它就完成易位。'
+},
+{
+  id: 'enpassant', type: 'lesson', title: '第 12 课 · 吃过路兵',
+  setup: { e1: 'K', h8: 'k', e5: 'P', d5: 'p' }, turn: 'w',
+  opts: { ep: 'd6' },
+  goal: { type: 'move', from: 'e5', to: 'd6' },
+  intro: `<p>这是最容易忘的一条规则。你的兵已经在第五行，对方的兵在它旁边的列上，并且<b>刚刚一步走了两格</b>跳到它旁边。这时你可以斜着吃掉它，落在它后面的那个空格上，就跟它只走了一格一样。</p>
+  <p>关键限制：<b>必须马上吃</b>。对方一旦走了别的棋，这个机会就永远没了。</p>
+  <p>这一关：黑兵刚从 d7 一步跳到 d5，正贴着你的 e5 兵。</p>`,
+  task: '吃过路兵：点 e5 的兵，走到 d6。',
+  hint: '点 e5 的兵，d6 上会出现一个圆点标记，那就是吃过路兵的落点。落点是个空格，吃掉的却是 d5 上的黑兵。'
+},
+{
+  id: 'check', type: 'lesson', title: '第 13 课 · 被将军了怎么办',
+  setup: { e1: 'K', a4: 'R', e8: 'r', h8: 'k' }, turn: 'w',
+  goal: { type: 'escapecheck' },
+  intro: `<p>王被对方的棋子盯上了，就叫“被将军”。被将军的时候<b>必须马上处理</b>，别的什么事都不能做。</p>
+  <p>处理办法一共三种：</p>
+  <p>1. <b>吃掉</b>正在将军的那个棋子；<br>2. <b>挡住</b>它的路线，在中间塞一个棋子；<br>3. <b>躲</b>，把王走到安全的格子。</p>
+  <p>这一关，黑车在 e8 沿着 e 线将军你的王。用哪种办法都行。</p>`,
+  task: '解除将军：逃王、挡车都算过关。',
+  hint: '方案 A：王走到 d1 或 f1（d2、f2 也行，只要不在 e 线上）。方案 B：把 a4 的车开到 e4，挡在中间。'
+},
+{
+  id: 'mate', type: 'lesson', title: '第 14 课 · 将杀：一步结束',
+  setup: { a1: 'K', e1: 'R', g8: 'k', f7: 'p', g7: 'p', h7: 'p' }, turn: 'w',
+  goal: { type: 'mate' },
+  intro: `<p>被将军的时候，如果三种办法都用不上，也就是<b>无路可逃</b>，那就叫<b>将杀</b>，棋局当场结束。</p>
+  <p>下棋的目标就是：用自己的棋子互相配合，把对方的王逼到将杀。所以眼看自己要赢，先检查一下——这一步走完，对方还有没有还手的机会。</p>`,
+  task: '找出一步将杀，把黑王将死。',
+  hint: '黑王在 g8，被自己的 f7、g7、h7 三个兵堵得死死的。你的车走到 e8，就能控制第 8 行，f8 和 h8 全在它的射程里。'
+},
+{
+  id: 'play', type: 'play', title: '第 15 课 · 开局三原则，来下一盘',
+  intro: `<p>最后三条开局建议，比背任何棋谱都管用：</p>
+  <p><b>1. 抢中心。</b>开局先把兵往中间推（白棋 e4 或 d4），站在中心的子威力最大。</p>
+  <p><b>2. 快点出子。</b>把马和象都调出来，站到中间的位置；别拿一个子来回走。</p>
+  <p><b>3. 早点把王安顿好。</b>找机会王车易位，把王藏到角落去。</p>
+  <p>还有一个新手最容易犯的错：<b>开局别急着把后冲出来</b>。后虽然强，被对方追着打会又要跑又丢先手。</p>
+  <p>下面就是真刀真枪的一盘棋了。你执白先行；落子后我会告诉你什么时候被将军。卡住了就点“提示”，电脑会给你推荐一步。</p>`,
+  task: '点右边“新开一局”，和电脑下一盘。输了就重来，下三盘你就会有感觉。'
+}
+];
+/* ================= 界面 ================= */
+let curIdx = 0;
+let mode = 'lesson';
+let state = null;
+let initState = null;
+let selected = -1;
+let legalNow = [];
+let lastMove = null;
+let prog = {};
+let quizQueue = [], quizPos = 0, quizFlash = null, quizFlashTimer = null;
+let doneSet = new Set();
+let history = [];
+let aiDepth = 1;
+let thinking = false;
+let hintMove = null;
+let pendingPromo = null;
+
+const $ = function (id) { return document.getElementById(id); };
+
+function saveProgress() {
+  try { localStorage.setItem('cola-chess-progress', JSON.stringify(Array.from(doneSet))); } catch (e) { }
+}
+
+function setFeedback(text, cls) {
+  const el = $('feedback');
+  el.className = 'feedback ' + (cls || '');
+  el.innerHTML = text || '';
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function moveText(mv) {
+  const nm = CN[mv.piece.toUpperCase()];
+  const from = idxToSq(mv.from), to = idxToSq(mv.to);
+  let s = nm + ' ' + from + ' → ' + to;
+  if (mv.cap) s += '（吃掉 ' + CN[mv.cap.toUpperCase()] + '）';
+  if (mv.castle) s = '王车易位 ' + from + ' → ' + to;
+  return s;
+}
+
+/* 当前关卡里，需要提示给玩家的目标格 */
+function lessonTargets() {
+  if (mode !== 'lesson') return [];
+  const L = LESSONS[curIdx];
+  const g = L && L.goal;
+  if (!g) return [];
+  if (g.type === 'path') {
+    const t = g.path[prog.step || 0];
+    return t ? [sqToIdx(t)] : [];
+  }
+  if (g.type === 'captures') {
+    return g.targets.filter(function (s) { return (prog.caps || []).indexOf(s) < 0; }).map(sqToIdx);
+  }
+  if (g.type === 'move') return [sqToIdx(g.to)];
+  return [];
+}
+
+function render() {
+  const boardEl = $('board');
+  if (!state) return;
+  if (mode === 'lesson' || mode === 'play') legalNow = legalMoves(state, state.turn);
+  const tgs = lessonTargets();
+  let checkSq = -1;
+  if (mode !== 'quiz') {
+    const k = findKing(state.board, state.turn);
+    if (k >= 0 && isAttacked(state.board, k, state.turn === 'w' ? 'b' : 'w')) checkSq = k;
+  }
+  boardEl.innerHTML = '';
+  for (let i = 0; i < 64; i++) {
+    const f = fOf(i), r = rOf(i);
+    const sq = document.createElement('div');
+    sq.className = 'sq ' + (((f + r) % 2 === 1) ? 'dark' : 'light');
+    let html = '';
+    if (r === 1) html += '<span class="coordF">' + FILES[f] + '</span>';
+    if (f === 0) html += '<span class="coordR">' + r + '</span>';
+    let hl = '';
+    if (lastMove && (i === lastMove.from || i === lastMove.to)) hl = 'rgba(246,208,80,.45)';
+    if (i === checkSq) hl = 'rgba(232,70,62,.55)';
+    if (selected === i) hl = 'rgba(90,160,255,.5)';
+    if (hintMove && (i === hintMove.from || i === hintMove.to)) hl = 'rgba(80,220,140,.45)';
+    if (quizFlash && quizFlash.i === i) hl = quizFlash.ok ? 'rgba(80,220,120,.65)' : 'rgba(230,90,80,.6)';
+    if (hl) html += '<span class="hl" style="background:' + hl + '"></span>';
+    if (tgs.indexOf(i) >= 0) html += '<span class="target"></span>';
+    const p = state.board[i];
+    if (p) html += '<span class="piece ' + (colorOf(p) === 'w' ? 'w' : 'b') + '">' + GLYPH[p.toUpperCase()] + '</span>';
+    if (mode !== 'quiz' && selected >= 0) {
+      let mv = null;
+      for (const m of legalNow) if (m.from === selected && m.to === i) { mv = m; break; }
+      if (mv) html += mv.cap ? '<span class="ring"></span>' : '<span class="dot"></span>';
+    }
+    sq.innerHTML = html;
+    sq.onclick = (function (k) { return function () { onClick(k); }; })(i);
+    boardEl.appendChild(sq);
+  }
+}
+
+function onClick(i) {
+  if (mode === 'quiz') { quizClick(i); return; }
+  if (mode === 'play' && (thinking || state.turn !== 'w')) return;
+  const p = state.board[i];
+  if (selected >= 0) {
+    for (const m of legalNow) {
+      if (m.from === selected && m.to === i) { attemptMove(selected, i); return; }
+    }
+  }
+  if (p && colorOf(p) === state.turn) {
+    let has = false;
+    for (const m of legalNow) if (m.from === i) { has = true; break; }
+    if (has) { selected = i; hintMove = null; render(); }
+    else setFeedback('这个子现在没有能走的地方，换一个试试。', 'warn');
+    return;
+  }
+  if (selected >= 0) {
+    setFeedback('这一步走不了，只有绿点标出来的格子才能去。', 'warn');
+    selected = -1; render(); return;
+  }
+  if (p) { if (mode === 'lesson') setFeedback('现在轮到白棋走。', 'warn'); return; }
+  selected = -1; render();
+}
+
+function attemptMove(from, to) {
+  const cands = legalNow.filter(function (m) { return m.from === from && m.to === to; });
+  if (!cands.length) return;
+  if (cands.length > 1) { pendingPromo = cands; $('promo').classList.remove('hidden'); return; }
+  playMove(cands[0]);
+}
+
+function playMove(mv) {
+  hintMove = null;
+  if (mode === 'lesson') {
+    const ns = applyMove(state, mv);
+    const res = judgeLesson(mv, ns);
+    if (res === 'win') {
+      state = ns; state.turn = 'w'; lastMove = mv; selected = -1;
+      onLessonWin(mv);
+    } else if (res === 'progress') {
+      state = ns; state.turn = 'w'; lastMove = mv; selected = -1;
+      setFeedback('对，就是这样。继续下一步。', 'good');
+      render();
+    } else {
+      selected = -1;
+      setFeedback('这一步不是本关要找的走法，先帮你退回去了。看看提示再试一次。', 'warn');
+      render();
+    }
+    return;
+  }
+  /* 对局模式 */
+  history.push(state);
+  state = applyMove(state, mv);
+  lastMove = mv; selected = -1;
+  setFeedback('', '');
+  render();
+  if (checkEnd() !== 'over') {
+    if (state.turn === 'b') aiGo();
+    else setFeedback('轮到你了（白方）。', '');
+  }
+}
+
+function judgeLesson(mv, ns) {
+  const g = LESSONS[curIdx].goal;
+  if (!g) return 'win';
+  if (g.type === 'path') {
+    const want = g.path[prog.step || 0];
+    if (idxToSq(mv.to) === want) {
+      prog.step = (prog.step || 0) + 1;
+      return prog.step >= g.path.length ? 'win' : 'progress';
+    }
+    return 'miss';
+  }
+  if (g.type === 'captures') {
+    prog.caps = prog.caps || [];
+    const name = idxToSq(mv.to);
+    if (mv.cap && g.targets.indexOf(name) >= 0 && prog.caps.indexOf(name) < 0) {
+      prog.caps.push(name);
+      return prog.caps.length >= g.targets.length ? 'win' : 'progress';
+    }
+    return 'miss';
+  }
+  if (g.type === 'move') {
+    const ok = mv.from === sqToIdx(g.from) && mv.to === sqToIdx(g.to) && (!g.ep || mv.ep);
+    return ok ? 'win' : 'miss';
+  }
+  if (g.type === 'promote') return mv.promo ? 'win' : 'miss';
+  if (g.type === 'escapecheck') return inCheck(ns, 'w') ? 'miss' : 'win';
+  if (g.type === 'mate') return isCheckmate(ns) ? 'win' : 'miss';
+  return 'win';
+}
+
+function winFeedback(mv) {
+  const g = LESSONS[curIdx].goal;
+  if (g && g.type === 'escapecheck') {
+    if (mv.cap) return '完成！你把将军的棋子吃掉了，这是最干脆的一种。';
+    if (mv.piece.toUpperCase() === 'K') return '完成！你把王走到了安全的格子。';
+    return '完成！你在中间垫了一个子，把车的路线挡住了。';
+  }
+  const more = curIdx < LESSONS.length - 1 ? ' 点“下一课”继续。' : '';
+  return '完成！这一课过关了。' + more;
+}
+
+function onLessonWin(mv) {
+  doneSet.add(LESSONS[curIdx].id);
+  saveProgress();
+  buildSidebar();
+  setFeedback(winFeedback(mv), 'big');
+  $('btnNext').classList.add('pulse');
+  render();
+}
+
+/* ---------- 第 1 课：认格子 ---------- */
+function quizClick(i) {
+  const want = quizQueue[quizPos];
+  const got = idxToSq(i);
+  const ok = got === want;
+  quizFlash = { i: i, ok: ok };
+  render();
+  clearTimeout(quizFlashTimer);
+  quizFlashTimer = setTimeout(function () { quizFlash = null; render(); }, 550);
+  if (ok) {
+    quizPos++;
+    if (quizPos >= quizQueue.length) {
+      doneSet.add(LESSONS[curIdx].id);
+      saveProgress();
+      buildSidebar();
+      setFeedback('做得好，棋盘上每个格子你都能叫出名字了。点“下一课”。', 'big');
+      $('btnNext').classList.add('pulse');
+    } else {
+      setFeedback('对，这就是 ' + got + '。接下来找：<b>' + quizQueue[quizPos] + '</b>', 'good');
+    }
+  } else {
+    setFeedback('你点的是 ' + got + '，不是 ' + want + '。字母找列、数字找行，再试一次。', 'warn');
+  }
+}
+
+/* ---------- 对局模式 ---------- */
+function newGame() {
+  state = cloneState(START);
+  lastMove = null; selected = -1; history = []; thinking = false; hintMove = null;
+  render();
+  setFeedback('轮到你了（白方）。点一个自己的棋子，绿点就是它能去的地方。', '');
+}
+
+function playControlsHTML() {
+  return '<div class="playBar"><span>电脑难度</span>' +
+    '<select id="selDiff">' +
+    '<option value="1" selected>新手</option>' +
+    '<option value="2">入门</option>' +
+    '<option value="3">进阶</option>' +
+    '</select>' +
+    '<button id="btnNewGame" class="btn">新开一局</button>' +
+    '<button id="btnUndo" class="btn">悔棋</button>' +
+    '</div>';
+}
+
+function bindPlayControls() {
+  aiDepth = 1;
+  $('selDiff').onchange = function (e) { aiDepth = parseInt(e.target.value, 10); };
+  $('btnNewGame').onclick = function () { newGame(); };
+  $('btnUndo').onclick = function () {
+    if (!history.length || thinking) return;
+    state = history.pop();
+    lastMove = null; selected = -1; hintMove = null;
+    setFeedback('退回去了，再想想。', '');
+    render();
+  };
+}
+
+function aiGo() {
+  thinking = true;
+  setFeedback('电脑正在想…', '');
+  setTimeout(function () {
+    const mv = chooseAIMove(state, aiDepth);
+    thinking = false;
+    if (!mv) { checkEnd(); return; }
+    state = applyMove(state, mv);
+    lastMove = mv; selected = -1; hintMove = null;
+    render();
+    if (checkEnd() === 'ok') setFeedback('轮到你了（白方）。', '');
+  }, 260);
+}
+
+function checkEnd() {
+  const moves = legalMoves(state, state.turn);
+  if (!moves.length) {
+    if (inCheck(state, state.turn)) {
+      if (state.turn === 'w') setFeedback('将杀！电脑赢了。再来一局，这次盯紧自己的王。', 'big');
+      else {
+        doneSet.add('play'); saveProgress(); buildSidebar();
+        setFeedback('将杀！你赢了，漂亮。要不要把难度调高一档再来一场？', 'big');
+      }
+    } else {
+      setFeedback('逼和：现在轮到的一方没被将军，但一步合法走法都没有，这盘算和棋。', 'big');
+    }
+    return 'over';
+  }
+  if (state.turn === 'w' && inCheck(state, 'w')) {
+    setFeedback('将军！你的王正在被攻击，这一步必须把它解开。', 'warn');
+    return 'check';
+  }
+  if (state.turn === 'b' && inCheck(state, 'b')) {
+    setFeedback('将军！你把黑王将了一军。', 'good');
+    return 'check';
+  }
+  return 'ok';
+}
+
+/* ---------- 关卡切换 ---------- */
+function buildLessonState(L) {
+  return stateFromPieces(L.setup || {}, L.turn || 'w', L.opts || {});
+}
+
+function startLesson(i) {
+  curIdx = i;
+  const L = LESSONS[i];
+  selected = -1; lastMove = null; hintMove = null; thinking = false; history = []; pendingPromo = null;
+  $('promo').classList.add('hidden');
+  $('lessonTitle').textContent = L.title;
+  $('intro').innerHTML = L.intro || '';
+  $('task').innerHTML = L.task ? '<b>任务</b>　' + L.task : '';
+  setFeedback('', '');
+  $('btnNext').classList.remove('pulse');
+  $('btnHint').disabled = false;
+
+  if (L.type === 'quiz') {
+    mode = 'quiz';
+    state = stateFromPieces({});
+    quizQueue = shuffle((L.targets || []).slice()).slice(0, 5);
+    quizPos = 0; quizFlash = null;
+    $('extra').innerHTML = '';
+    render();
+    setFeedback('先在棋盘上找：<b>' + quizQueue[0] + '</b>', '');
+    buildSidebar();
+    return;
+  }
+  if (L.type === 'play') {
+    mode = 'play';
+    $('extra').innerHTML = playControlsHTML();
+    bindPlayControls();
+    state = cloneState(START);
+    buildSidebar();
+    newGame();
+    return;
+  }
+  mode = 'lesson';
+  $('extra').innerHTML = '';
+  initState = buildLessonState(L);
+  state = cloneState(initState);
+  prog = {};
+  render();
+  buildSidebar();
+}
+
+function buildSidebar() {
+  const el = $('lessonList');
+  el.innerHTML = '';
+  LESSONS.forEach(function (L, i) {
+    const d = document.createElement('div');
+    d.className = 'lessonItem' + (i === curIdx ? ' active' : '') + (doneSet.has(L.id) ? ' done' : '');
+    d.innerHTML = '<span class="dot"></span><span>' + L.title + '</span>';
+    d.onclick = function () { startLesson(i); };
+    el.appendChild(d);
+  });
+}
+
+/* ---------- 按钮 ---------- */
+$('btnHint').onclick = function () {
+  const L = LESSONS[curIdx];
+  if (mode === 'quiz') { setFeedback(L.hint || '', 'hint'); return; }
+  if (mode === 'play') {
+    if (thinking || state.turn !== 'w') return;
+    const mv = chooseAIMove(state, 2);
+    if (mv) {
+      hintMove = mv;
+      render();
+      setFeedback('可以参考这一步：' + moveText(mv) + '。这不是唯一的好棋，但不会太差。', 'hint');
+    }
+    return;
+  }
+  setFeedback(L.hint || '', 'hint');
+};
+
+$('btnReset').onclick = function () {
+  if (mode === 'play') newGame();
+  else startLesson(curIdx);
+};
+
+$('btnPrev').onclick = function () { if (curIdx > 0) startLesson(curIdx - 1); };
+$('btnNext').onclick = function () { if (curIdx < LESSONS.length - 1) startLesson(curIdx + 1); };
+
+(function () {
+  const btns = document.querySelectorAll('.promoBtn');
+  for (let i = 0; i < btns.length; i++) {
+    btns[i].onclick = function () {
+      if (!pendingPromo) return;
+      const pr = btns[i].dataset.p;
+      let mv = null;
+      for (const m of pendingPromo) if (m.promo === pr) { mv = m; break; }
+      pendingPromo = null;
+      $('promo').classList.add('hidden');
+      if (mv) playMove(mv);
+    };
+  }
+})();
+
+/* ---------- 启动 ---------- */
+try {
+  const saved = localStorage.getItem('cola-chess-progress');
+  if (saved) doneSet = new Set(JSON.parse(saved));
+} catch (e) { }
+buildSidebar();
+startLesson(0);
+
+</script>
+</body>
+</html>
+
