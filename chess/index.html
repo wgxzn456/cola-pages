@@ -16,7 +16,7 @@ body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif
 .lessonItem:hover{background:#1e2331;color:#d3dae9}
 .lessonItem.active{background:#25304a;color:#fff;border-color:#3a4c78}
 .lessonItem .dot{width:7px;height:7px;border-radius:50%;background:#3c4458;flex:0 0 7px}
-.lessonItem.done .dot{background:#4fce7c}
+.lessonItem.done .dot{background:#4f9dff}
 .main{flex:1;display:flex;gap:24px;padding:22px 24px;align-items:flex-start;flex-wrap:wrap}
 .boardcol{flex:0 0 auto}
 .board{--sz:min(72vh,600px);width:var(--sz);height:var(--sz);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:5px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.5);user-select:none}
@@ -26,7 +26,7 @@ body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif
 .sq .hl{position:absolute;inset:0;pointer-events:none}
 .sq .dot{position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(24,24,24,.34);pointer-events:none}
 .sq .ring{position:absolute;inset:5%;border-radius:50%;border:calc(var(--sz)/90) solid rgba(24,24,24,.34);pointer-events:none}
-.sq .target{position:absolute;inset:12%;border-radius:8px;border:3px dashed rgba(46,190,110,.95);pointer-events:none}
+.sq .target{position:absolute;inset:12%;border-radius:8px;border:3px dashed rgba(76,153,255,.95);pointer-events:none}
 .piece{position:relative;z-index:2;font-family:"Segoe UI Symbol","Arial Unicode MS","DejaVu Sans",sans-serif;font-size:calc(var(--sz)/8*.8);line-height:1;pointer-events:none}
 .piece.w{color:#fdfdfd;-webkit-text-stroke:1.5px #2a2a2a;text-shadow:0 2px 3px rgba(0,0,0,.45)}
 .piece.b{color:#1b1e26;-webkit-text-stroke:1.2px #e6e6e6;text-shadow:0 2px 3px rgba(0,0,0,.35)}
@@ -50,10 +50,10 @@ body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif
 .task{margin-top:14px;padding:10px 14px;border-radius:8px;background:#2d3a55;border-left:3px solid #5b8cf0;font-size:14px;line-height:1.7}
 .task b{color:#9dc0ff}
 .feedback{margin-top:12px;font-size:14px;line-height:1.7;min-height:24px}
-.feedback.good{color:#6fe08f}
+.feedback.good{color:#6fb3ff}
 .feedback.warn{color:#f2b46b}
 .feedback.hint{color:#8fc3ff}
-.feedback.big{color:#6fe08f;font-weight:700;font-size:16px}
+.feedback.big{color:#6fb3ff;font-weight:700;font-size:16px}
 .extra{margin-top:14px}
 .playBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:#aab4c9}
 .playBar select{background:#2c3344;color:#e3e9f5;border:1px solid #3a435a;border-radius:7px;padding:6px 8px;font-family:inherit;font-size:13px}
@@ -105,6 +105,7 @@ body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif
   </div>
 </div>
 <script>
+
 /* ================= 棋盘引擎 ================= */
 const FILES = 'abcdefgh';
 const GLYPH = { K: '\u265A', Q: '\u265B', R: '\u265C', B: '\u265D', N: '\u265E', P: '\u265F' };
@@ -365,7 +366,7 @@ const LESSONS = [
   intro: `<p>棋盘是 8×8 的 64 个格子，深色浅色交替。竖着的 8 条线叫“列”，用字母 a 到 h 表示，从白方左手边往右数；横着的 8 条线叫“行”，用数字 1 到 8 表示，白方那一边是第 1 行。</p>
   <p>每个格子都有自己的名字：看它在哪一列、哪一行，交叉起来就是它。比如 e 列第 4 行就是 <b>e4</b>，棋谱里说“走到 e4”就是指这个格子。</p>
   <p>开局摆棋：白方占第 1、2 行，黑方占第 7、8 行。记住两条：<b>白方先走</b>；<b>白后在白格，黑后在黑格</b>。</p>`,
-  task: '按下面提示的格子名，在棋盘上点中 5 个格子。点对了会变绿。',
+  task: '按下面提示的格子名，在棋盘上点中 5 个格子。点对了会变蓝。',
   targets: ['e4', 'd5', 'a1', 'h8', 'f3', 'c6', 'b2', 'g7', 'c4', 'h5'],
   hint: '先找字母（列）再看数字（行），交叉的地方就是它。棋盘上的每个格子都标了字母和数字。'
 },
@@ -465,7 +466,7 @@ const LESSONS = [
   <p><b>短易位</b>（王往右）：王 e1 → g1，车 h1 → f1。<br><b>长易位</b>（王往左）：王 e1 → c1，车 a1 → d1。</p>
   <p>前提：王和那个车都没动过；中间的格子是空的；王不在被将军，路上经过的和落脚的格子也不能被对方打到。</p>`,
   task: '完成短易位：点 e1 的王，走到 g1，车会自动跟过来。',
-  hint: '点 e1 的王，g1 会出现绿框，那就是易位的落点，点它就完成易位。'
+  hint: '点 e1 的王，g1 会出现蓝框，那就是易位的落点，点它就完成易位。'
 },
 {
   id: 'enpassant', type: 'lesson', title: '第 12 课 · 吃过路兵',
@@ -509,6 +510,7 @@ const LESSONS = [
   task: '点右边“新开一局”，和电脑下一盘。输了就重来，下三盘你就会有感觉。'
 }
 ];
+
 /* ================= 界面 ================= */
 let curIdx = 0;
 let mode = 'lesson';
@@ -621,8 +623,8 @@ function render() {
     if (lastMove && (i === lastMove.from || i === lastMove.to)) hl = 'rgba(246,208,80,.45)';
     if (i === checkSq) hl = 'rgba(232,70,62,.55)';
     if (selected === i) hl = 'rgba(90,160,255,.5)';
-    if (hintMove && (i === hintMove.from || i === hintMove.to)) hl = 'rgba(80,220,140,.45)';
-    if (quizFlash && quizFlash.i === i) hl = quizFlash.ok ? 'rgba(80,220,120,.65)' : 'rgba(230,90,80,.6)';
+    if (hintMove && (i === hintMove.from || i === hintMove.to)) hl = 'rgba(90,200,255,.5)';
+    if (quizFlash && quizFlash.i === i) hl = quizFlash.ok ? 'rgba(76,150,255,.65)' : 'rgba(230,90,80,.6)';
     if (hl) html += '<span class="hl" style="background:' + hl + '"></span>';
     if (tgs.indexOf(i) >= 0) html += '<span class="target"></span>';
     const p = state.board[i];
@@ -655,7 +657,7 @@ function onClick(i) {
     return;
   }
   if (selected >= 0) {
-    setFeedback('这一步走不了，只有绿点标出来的格子才能去。', 'warn');
+    setFeedback('这一步走不了，只有蓝点标出来的格子才能去。', 'warn');
     selected = -1; render(); return;
   }
   if (p) { if (mode === 'lesson') setFeedback('现在轮到白棋走。', 'warn'); return; }
@@ -796,7 +798,7 @@ function newGame() {
   state = cloneState(START);
   lastMove = null; selected = -1; history = []; thinking = false; hintMove = null;
   render();
-  setFeedback('轮到你了（白方）。点一个自己的棋子，绿点就是它能去的地方。', '');
+  setFeedback('轮到你了（白方）。点一个自己的棋子，蓝点就是它能去的地方。', '');
 }
 
 function playControlsHTML() {
@@ -984,6 +986,7 @@ try {
 } catch (e) { }
 buildSidebar();
 startLesson(0);
+
 
 </script>
 </body>
