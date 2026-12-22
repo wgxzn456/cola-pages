@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -77,6 +77,7 @@ body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif
     <div class="boardcol">
       <div id="board" class="board"></div>
       <div class="toolbar">
+        <button id="btnVoice" class="btn">语音：开</button>
         <button id="btnHint" class="btn">提示</button>
         <button id="btnReset" class="btn">重来</button>
         <button id="btnPrev" class="btn">上一课</button>
@@ -527,6 +528,33 @@ let pendingPromo = null;
 
 const $ = function (id) { return document.getElementById(id); };
 
+/* ---------- 语音 ---------- */
+const VOICE = { on: true, audio: null };
+let pendingSay = null;
+
+function vkey(prefix, i) { return prefix + (i < 9 ? '0' : '') + (i + 1); }
+
+function say(name) {
+  if (!VOICE.on || !name) return;
+  pendingSay = null;
+  try {
+    if (!VOICE.audio) VOICE.audio = new Audio();
+    const a = VOICE.audio;
+    a.pause();
+    a.src = 'audio/' + name + '.mp3';
+    const p = a.play();
+    if (p && p.catch) p.catch(function () { pendingSay = name; });
+  } catch (e) { pendingSay = name; }
+}
+
+function stopSay() {
+  if (VOICE.audio) { try { VOICE.audio.pause(); } catch (e) { } }
+}
+
+document.addEventListener('click', function () {
+  if (pendingSay && VOICE.on) { const n = pendingSay; pendingSay = null; say(n); }
+});
+
 function saveProgress() {
   try { localStorage.setItem('cola-chess-progress', JSON.stringify(Array.from(doneSet))); } catch (e) { }
 }
@@ -652,10 +680,12 @@ function playMove(mv) {
     } else if (res === 'progress') {
       state = ns; state.turn = 'w'; lastMove = mv; selected = -1;
       setFeedback('对，就是这样。继续下一步。', 'good');
+      say('c-progress');
       render();
     } else {
       selected = -1;
       setFeedback('这一步不是本关要找的走法，先帮你退回去了。看看提示再试一次。', 'warn');
+      say('c-miss');
       render();
     }
     return;
@@ -713,11 +743,22 @@ function winFeedback(mv) {
   return '完成！这一课过关了。' + more;
 }
 
+function winClip(mv) {
+  const g = LESSONS[curIdx].goal;
+  if (g && g.type === 'escapecheck') {
+    if (mv.cap) return 'c-win-cap';
+    if (mv.piece.toUpperCase() === 'K') return 'c-win-king';
+    return 'c-win-block';
+  }
+  return curIdx < LESSONS.length - 1 ? 'c-win-next' : 'c-win-end';
+}
+
 function onLessonWin(mv) {
   doneSet.add(LESSONS[curIdx].id);
   saveProgress();
   buildSidebar();
   setFeedback(winFeedback(mv), 'big');
+  say(winClip(mv));
   $('btnNext').classList.add('pulse');
   render();
 }
@@ -738,12 +779,15 @@ function quizClick(i) {
       saveProgress();
       buildSidebar();
       setFeedback('做得好，棋盘上每个格子你都能叫出名字了。点“下一课”。', 'big');
+      say('c-win-next');
       $('btnNext').classList.add('pulse');
     } else {
       setFeedback('对，这就是 ' + got + '。接下来找：<b>' + quizQueue[quizPos] + '</b>', 'good');
+      say('c-ok');
     }
   } else {
     setFeedback('你点的是 ' + got + '，不是 ' + want + '。字母找列、数字找行，再试一次。', 'warn');
+    say('c-quizwrong');
   }
 }
 
@@ -798,22 +842,26 @@ function checkEnd() {
   const moves = legalMoves(state, state.turn);
   if (!moves.length) {
     if (inCheck(state, state.turn)) {
-      if (state.turn === 'w') setFeedback('将杀！电脑赢了。再来一局，这次盯紧自己的王。', 'big');
+      if (state.turn === 'w') { setFeedback('将杀！电脑赢了。再来一局，这次盯紧自己的王。', 'big'); say('c-gamelose'); }
       else {
         doneSet.add('play'); saveProgress(); buildSidebar();
         setFeedback('将杀！你赢了，漂亮。要不要把难度调高一档再来一场？', 'big');
+        say('c-gamewin');
       }
     } else {
       setFeedback('逼和：现在轮到的一方没被将军，但一步合法走法都没有，这盘算和棋。', 'big');
+      say('c-draw');
     }
     return 'over';
   }
   if (state.turn === 'w' && inCheck(state, 'w')) {
     setFeedback('将军！你的王正在被攻击，这一步必须把它解开。', 'warn');
+    say('c-check');
     return 'check';
   }
   if (state.turn === 'b' && inCheck(state, 'b')) {
     setFeedback('将军！你把黑王将了一军。', 'good');
+    say('c-checkgive');
     return 'check';
   }
   return 'ok';
@@ -845,6 +893,7 @@ function startLesson(i) {
     render();
     setFeedback('先在棋盘上找：<b>' + quizQueue[0] + '</b>', '');
     buildSidebar();
+    say(vkey('l', i));
     return;
   }
   if (L.type === 'play') {
@@ -854,6 +903,7 @@ function startLesson(i) {
     state = cloneState(START);
     buildSidebar();
     newGame();
+    say(vkey('l', i));
     return;
   }
   mode = 'lesson';
@@ -863,6 +913,7 @@ function startLesson(i) {
   prog = {};
   render();
   buildSidebar();
+  say(vkey('l', i));
 }
 
 function buildSidebar() {
@@ -880,7 +931,7 @@ function buildSidebar() {
 /* ---------- 按钮 ---------- */
 $('btnHint').onclick = function () {
   const L = LESSONS[curIdx];
-  if (mode === 'quiz') { setFeedback(L.hint || '', 'hint'); return; }
+  if (mode === 'quiz') { setFeedback(L.hint || '', 'hint'); say(vkey('h', curIdx)); return; }
   if (mode === 'play') {
     if (thinking || state.turn !== 'w') return;
     const mv = chooseAIMove(state, 2);
@@ -888,10 +939,19 @@ $('btnHint').onclick = function () {
       hintMove = mv;
       render();
       setFeedback('可以参考这一步：' + moveText(mv) + '。这不是唯一的好棋，但不会太差。', 'hint');
+      say('c-suggest');
     }
     return;
   }
   setFeedback(L.hint || '', 'hint');
+  say(vkey('h', curIdx));
+};
+
+$('btnVoice').onclick = function () {
+  VOICE.on = !VOICE.on;
+  $('btnVoice').textContent = VOICE.on ? '语音：开' : '语音：关';
+  if (VOICE.on) say(vkey('l', curIdx));
+  else stopSay();
 };
 
 $('btnReset').onclick = function () {
